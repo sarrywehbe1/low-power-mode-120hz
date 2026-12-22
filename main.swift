@@ -385,6 +385,8 @@ final class Saver:NSObject,NSApplicationDelegate,NSMenuDelegate {
         if !adding.isSubset(of:state.tasks){_=state.save()}
     }
     @objc func update(){
+        // macOS reports a Low Power Mode change on a background thread, and only the main thread may touch the menu.
+        guard Thread.isMainThread else{DispatchQueue.main.async{self.update()};return}
         defer{refreshMenu()}
         if dry {return}
         warning=""
@@ -638,6 +640,11 @@ if dry {
             let lit=t.menu.items.compactMap{$0.view as? StayRow}.filter{!$0.glow.isHidden}.map{$0.item.title}
             check("arrow key lights exactly the row macOS highlights ("+lit.joined(separator:",")+")",lit.count==1 && lit.first==t.menu.highlightedItem?.title)
             if let v=item("mode",2) {shot(v,"menu-after")}
+            // macOS reports a Low Power Mode change on a background thread. Drawing the menu from there crashed 1.5.1.
+            t.header?.title="stale"
+            DispatchQueue.global().async{t.update()}
+        case 9:
+            check("a change reported on a background thread updates the open menu",t.menuOpen && t.header?.title==t.headerTitle)
             t.menu.cancelTrackingWithoutAnimation();timer.invalidate()
         default:break
         }
