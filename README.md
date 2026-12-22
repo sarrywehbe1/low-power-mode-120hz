@@ -36,7 +36,7 @@ git clone https://github.com/sarrywehbe1/low-power-mode-120hz.git && cd low-powe
 
 ## Before you install
 
-- **It is a beta, tested on one Mac** (M1 Max, macOS 27.3.1). Please [tell me if it works on yours](../../issues/new/choose).
+- **It has been tested on one Mac so far** (M1 Max, macOS 27.3.1). Please [tell me if it works on yours](../../issues/new/choose).
 - **The helper runs in the background with administrator rights**, because macOS allows this to nothing else. It is one short file: [`helper/lpm120d.c`](helper/lpm120d.c). System Integrity Protection stays on and no system files change.
 - **It relies on private macOS behaviour**, so a macOS update can break it. The helper checks itself every time it starts. If the check fails, you get Apple's normal Low Power Mode at 60 Hz.
 - **Low Power Mode turns on as soon as the helper is installed** and you are on battery.
