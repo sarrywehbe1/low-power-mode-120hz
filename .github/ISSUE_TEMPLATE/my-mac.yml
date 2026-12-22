@@ -1,0 +1,21 @@
+name: Does it work on your Mac?
+description: Say whether the screen stays at 120 Hz, or report a problem
+title: "[Mac model, macOS version] "
+body:
+  - type: input
+    id: mac
+    attributes: {label: Mac model and chip, placeholder: "MacBook Pro 14-inch, M3 Pro"}
+    validations: {required: true}
+  - type: input
+    id: macos
+    attributes: {label: macOS version, placeholder: "27.3.1"}
+    validations: {required: true}
+  - type: dropdown
+    id: result
+    attributes: {label: With the helper installed and Low Power Mode on, options: ["The screen stays at 120 Hz", "The screen drops to 60 Hz", "Something else went wrong"]}
+    validations: {required: true}
+  - type: textarea
+    id: more
+    attributes:
+      label: Anything else
+      description: "The last lines of /Library/Logs/Motion Saver Helper.log help a lot. Check them for anything private before you paste."
