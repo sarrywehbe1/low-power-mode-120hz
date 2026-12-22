@@ -21,7 +21,7 @@
 #include <IOKit/pwr_mgt/IOPMLib.h>
 // Private calls: if a macOS update removes them, the helper still starts and leaves plain Low Power Mode alone.
 extern uint32_t notify_suspend_pid(pid_t) __attribute__((weak_import)); extern uint32_t notify_resume_pid(pid_t) __attribute__((weak_import));
-#define VERSION "1"          // raise this when the helper changes, so Motion Saver offers the update
+#define VERSION "2"          // raise this when the helper changes, so Motion Saver offers the update
 #define KEY "com.apple.system.lowpowermode"
 #define PROBE "com.apple.system.local.motionsaver.probe"
 #define REAPPLY "local.wehbe.motionsaver.reapply"
@@ -78,7 +78,8 @@ static io_connect_t power;
 static void slept(void *c, io_service_t s, natural_t m, void *a) { if (m == kIOMessageCanSystemSleep || m == kIOMessageSystemWillSleep) IOAllowPowerChange(power, (long)a); else if (m == kIOMessageSystemHasPoweredOn) later(2, "wake"); }
 static int run(const char *me) {
   if (lseek(1, 0, SEEK_END) > 200000) ftruncate(1, 0);
-  broken = !notify_suspend_pid || !notify_resume_pid || probe(me); fflush(stdout);
+  for (int i = 0; (broken = probe(me)) && i < 3; i++) { fflush(stdout); sleep(4); }   // a busy startup can make one check fail
+  fflush(stdout);
   if (broken) say("this macOS version behaves differently: leaving Low Power Mode as Apple made it (60 Hz)");
   q = dispatch_queue_create("lpm120", NULL); pid_t p = display(); if (p && notify_resume_pid) notify_resume_pid(p);   // clears a hold left by a crash
   if ((p = chip())) kill(p, SIGCONT);

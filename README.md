@@ -41,7 +41,7 @@ git clone https://github.com/sarrywehbe1/low-power-mode-120hz.git && cd low-powe
 - **It relies on private macOS behaviour**, so a macOS update can break it. The helper checks itself every time it starts. If the check fails, you get Apple's normal Low Power Mode at 60 Hz.
 - **Low Power Mode turns on as soon as the helper is installed** and you are on battery.
 - **Any app on your Mac could ask the helper to switch Low Power Mode on or off, or to lift the chip limit.** It accepts nothing else.
-- **Not tested yet:** waking from sleep, unplugging the charger, external displays, and a full power app that is busy in the background. If the screen feels like 60 Hz, choose **Off** and then your mode again.
+- **Not tested yet:** restarting the Mac, waking from sleep, unplugging the charger, external displays, and a full power app that is busy in the background. If the screen feels like 60 Hz, choose **Off** and then your mode again.
 - The app makes no network connections and collects nothing.
 
 ## Remove it

@@ -8,6 +8,8 @@ u=(sudo -u "$SUDO_USER"); out=build/helper-test.txt; log=build/lpm120d.log; key=
 full() { notifyutil -s local.wehbe.motionsaver.full $1 -p local.wehbe.motionsaver.full; }
 restore() { [[ -n "$ap" ]] && kill $ap 2>/dev/null; [[ -n "$hp" ]] && kill $hp 2>/dev/null; hp=; ap=; pmset -a lowpowermode 0; sleep 0.5; build/lpm120d restore; }
 trap restore EXIT; trap 'exit 130' INT TERM HUP
+[[ -x build/lpm120d ]] || { echo "Run ./build.sh first"; exit 1; }
+for t in bench panel appdraw check-live; do [[ -x build/$t ]] || $u swiftc -O tools/$t.swift -o build/$t || exit 1; done
 $u rm -f $out $log build/open-app.txt; $u touch $out $log build/open-app.txt
 for c in find probe; do build/lpm120d $c | tee -a $out; [[ $pipestatus[1] == 0 ]] || { echo "finished: $c failed, nothing was changed" | tee -a $out; exit 1; }; done
 $u build/appdraw 1 120 >> build/open-app.txt & ap=$!     # an app that was already open before Low Power Mode
