@@ -271,7 +271,7 @@ final class Saver:NSObject,NSApplicationDelegate,NSMenuDelegate {
         // Being stopped by macOS or a script must also put brightness and speeds back.
         for s in [SIGTERM,SIGINT] {
             signal(s,SIG_IGN)
-            let d=DispatchSource.makeSignalSource(signal:s,queue:.main);d.setEventHandler{NSApp.terminate(nil)};d.resume();signals.append(d)
+            let d=DispatchSource.makeSignalSource(signal:s,queue:.main);d.setEventHandler{[weak self] in self?.leave()};d.resume();signals.append(d)
         }
         // Sound starting in a background app gives it full speed back right away, not at the next 30-second check.
         var at=audioProperty(kAudioHardwarePropertyProcessObjectList)
@@ -434,19 +434,31 @@ final class Saver:NSObject,NSApplicationDelegate,NSMenuDelegate {
         }
         log("menu "+rows(menu).filter{!$0.isSeparatorItem}.map{($0.state == .on ? "✓":"")+$0.title}.joined(separator:" | "))
     }
-    @objc func showMenu(){bar.button?.performClick(nil)}
+    // Opening the menu waits until it closes. Done straight from a message, that wait held up everything else sent to the app
+    // (Low Power Mode changes, quitting) and queued more menus, so it starts from a timer, once, and only if the menu is closed.
+    @objc func showMenu(){
+        NSObject.cancelPreviousPerformRequests(withTarget:self,selector:#selector(openMenu),object:nil)
+        if !menuOpen {perform(#selector(openMenu),with:nil,afterDelay:0,inModes:[.default])}
+    }
+    @objc func openMenu(){if !menuOpen {bar.button?.performClick(nil)}}
+    // Quitting closes an open menu first, so macOS hears that it closed.
+    @objc func leave(){
+        if menuOpen {menu.cancelTrackingWithoutAnimation();perform(#selector(leave),with:nil,afterDelay:0.05,inModes:[.default])} else {NSApp.terminate(nil)}
+    }
     func applicationWillTerminate(_ n:Notification){notify_set_state(fullToken,0);notify_post("local.wehbe.motionsaver.full");askLowPower(1);reconcile([]);restoreBrightness();log("quit restored="+String(state.tasks.isEmpty && state.light==nil))}
     func applicationShouldHandleReopen(_ sender:NSApplication,hasVisibleWindows flag:Bool)->Bool {
-        bar.button?.performClick(nil);return false
+        // macOS holds this request while the menu is open, so one that arrives right after a close was made during that menu.
+        if Date().timeIntervalSince(menuClosed)>0.5 {showMenu()}
+        return false
     }
     @discardableResult func row(_ m:NSMenu,_ title:String,_ key:String="",_ value:Any?=nil,_ checked:Bool=false)->NSMenuItem {
         let i=NSMenuItem(title:title,action:key.isEmpty ? nil:#selector(choose(_:)),keyEquivalent:"")
         i.target=self;i.identifier=NSUserInterfaceItemIdentifier(key);i.representedObject=value;i.state=checked ? .on:.off;m.addItem(i);return i
     }
-    var menuOpen=false
+    var menuOpen=false,menuClosed=Date.distantPast
     var header:NSMenuItem?,lowRow:NSMenuItem?,appsRow:NSMenuItem?
-    func menuWillOpen(_ m:NSMenu){if m===menu {menuOpen=true}}
-    func menuDidClose(_ m:NSMenu){if m===menu {menuOpen=false};light(m,nil)}
+    func menuWillOpen(_ m:NSMenu){if m===menu {menuOpen=true;log("menu opened")}}
+    func menuDidClose(_ m:NSMenu){if m===menu {menuOpen=false;menuClosed=Date();log("menu closed")};light(m,nil)}
     func menu(_ m:NSMenu,willHighlight item:NSMenuItem?){light(m,item)}
     func isOn(_ key:String,_ value:Any?)->Bool {
         switch key {
